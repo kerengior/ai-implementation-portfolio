@@ -1,0 +1,504 @@
+{
+  "name": "score_jobs",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "7d71f494-cc59-4d7b-aade-365a5fd68197",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c432efad-cb7a-417d-b6c1-c465d29a5405",
+              "leftValue": "={{ String($json.fit_score ?? '') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "5200ff4e-6392-4275-b347-cd80078009ff",
+      "name": "בלי ציון?"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "יומן מגייסים · DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "jobs",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "status",
+              "lookupValue": "לפני הגשה"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "478c13b3-fb15-4191-8afd-0377e59dce82",
+      "name": "משרות לפני הגשה",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ytRkWKTORQRfSLw6",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4e27eb8b-f676-4503-a022-4a43b4e79cad",
+              "name": "cv_text",
+              "value": "PASTE_CV_TEXT_HERE",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "ed0c20ec-9ebb-4571-b369-87c193aea0f6",
+      "name": "קורות חיים"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.7-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        784,
+        112
+      ],
+      "id": "032b4812-babd-400c-9f42-3cc212a2fc06",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "fPvxfe5ofXdaST5a",
+          "name": "Google Gemini Agent"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"checks\": [\n    {\n      \"requirement\": \"דרישה לדוגמה\",\n      \"verdict\": \"חלקי\",\n      \"reason\": \"משפט אחד עם מה שנמצא בקורות החיים\"\n    }\n  ]\n}",
+        "autoFix": "={{ false }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1024,
+        112
+      ],
+      "id": "366097ed-486b-4a3e-b650-de25122b224c",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=\nאת/ה בודק/ת התאמה של מועמדת למשרה. ענה רק לפי קורות החיים. אל תניח ניסיון שלא כתוב בהם.\n \nעבור כל דרישה ברשימת הדרישות (מופרדות ב-;), ועבור הניסיון הנדרש כפריט אחרון, קבע הכרעה אחת:\nמתקיים – קורות החיים מראים את הדרישה במפורש, או ניסיון רחב יותר שכולל אותה.\nחלקי – יש ניסיון קרוב אבל לא מלא: פחות שנים, או תחום דומה ולא זהה.\nלא מתקיים – אין בקורות החיים שום דבר שמראה את הדרישה.\nאם הניסיון הנדרש הוא \"לא צוין\", ההכרעה היא מתקיים והנימוק \"אין דרישה\".\nלכל פריט כתוב נימוק של משפט אחד, עם מה שמצאת בקורות החיים.\n החזר בדיוק פריט אחד לכל דרישה, בסדר שבו הן כתובות, ופריט אחרון לניסיון. אל תפצל ואל תאחד דרישות.\n\nהמשרה:\n{{ $json.company }} · {{ $json.role }}\n \nדרישות:\n{{ $json.requirements }}\n \nניסיון נדרש:\n{{ $json.experience }}\n \nקורות החיים:\n{{ $json.cv_text }}\n",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "c19972d9-36cd-44c4-9465-6062585561ce",
+      "name": "שיפוט דרישות"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst points = { 'מתקיים': 2, 'חלקי': 1, 'לא מתקיים': 0 };\nconst row = $('קורות חיים').item.json;\nconst items = $json.output?.checks ?? [];\n \n// בדיקת סבירות: פריט לכל דרישה, ועוד אחד לניסיון\nconst expectedCount = String(row.requirements ?? '').split(';').filter(s => s.trim()).length + 1;\nconst valid = items.length === expectedCount && items.every(it => it.verdict in points);\n \nconst total = items.reduce((sum, it) => sum + (points[it.verdict] ?? 0), 0);\nconst fit_score = valid ? Math.round(total / (expectedCount * 2) * 10) : 'לבדיקה';\nconst fit_reasons = items.map(it => it.verdict + ' · ' + it.requirement + ': ' + it.reason).join('\\n');\n \nreturn {\n  json: {\n    submission_id: String(row.submission_id).padStart(8, '0'),\n    fit_score,\n    fit_reasons: valid ? fit_reasons : 'מספר הפריטים לא תואם (' + items.length + ' מתוך ' + expectedCount + ')\\n' + fit_reasons,\n  }\n};\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1264,
+        -96
+      ],
+      "id": "02688ead-4e63-4a35-9a71-b312255d4851",
+      "name": "חישוב ציון"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "יומן מגייסים · DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "jobs",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fit_score": "={{ $json.fit_score }}",
+            "fit_reasons": "={{ $json.fit_reasons }}",
+            "submission_id": "={{ $json.submission_id }}"
+          },
+          "matchingColumns": [
+            "submission_id"
+          ],
+          "schema": [
+            {
+              "id": "submission_id",
+              "displayName": "submission_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "submitted_at",
+              "displayName": "submitted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "role",
+              "displayName": "role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "job_url",
+              "displayName": "job_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "cv_file_name",
+              "displayName": "cv_file_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "cv_link",
+              "displayName": "cv_link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "last_update",
+              "displayName": "last_update",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "cv_status",
+              "displayName": "cv_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "experience",
+              "displayName": "experience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "requirements",
+              "displayName": "requirements",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "reminder_date",
+              "displayName": "reminder_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "fit_score",
+              "displayName": "fit_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fit_reasons",
+              "displayName": "fit_reasons",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1488,
+        -96
+      ],
+      "id": "d8a4b391-e041-498c-8fe1-4c4d98b848b4",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ytRkWKTORQRfSLw6",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "משרות לפני הגשה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "משרות לפני הגשה": {
+      "main": [
+        [
+          {
+            "node": "בלי ציון?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בלי ציון?": {
+      "main": [
+        [
+          {
+            "node": "קורות חיים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קורות חיים": {
+      "main": [
+        [
+          {
+            "node": "שיפוט דרישות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "שיפוט דרישות",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "שיפוט דרישות",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שיפוט דרישות": {
+      "main": [
+        [
+          {
+            "node": "חישוב ציון",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "חישוב ציון": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}

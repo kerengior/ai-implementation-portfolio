@@ -1,0 +1,49 @@
+{
+  "name": "code_practice",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4b9c20e5-b209-4d99-9314-0478008e5c7a",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "jsCode": "function addWorkdays(date, days) {\n  let d = date;\n  let added = 0;\n  while (added < days) {\n    d = d.plus({ days: 1 });\n    if (d.weekday !== 5 && d.weekday !== 6) added++; // שישי ושבת לא נספרים\n  }\n  return d;\n}\n \n// [תאריך שמירה, תזכורת צפויה]\nconst cases = [\n  ['01/12/26', '03/12/26'], // שלישי ← חמישי\n  ['02/12/26', '06/12/26'], // רביעי ← ראשון\n  ['03/12/26', '07/12/26'], // חמישי ← שני\n  ['04/12/26', '07/12/26'], // נשמרה בשישי ← שני\n  ['30/12/26', '03/01/27'], // מעבר שנה\n];\n \nreturn cases.map(([saved, expected]) => {\n  const actual = addWorkdays(DateTime.fromFormat(saved, 'dd/MM/yy'), 2).toFormat('dd/MM/yy');\n  return { json: { saved, expected, actual, pass: actual === expected } };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "3846f055-6c2f-4528-b55a-859f9fa038ca",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
